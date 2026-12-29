@@ -77,5 +77,5 @@
       B.addEventListener('pointermove', e => { if (!d) return; const p = this.k.coordinateToPrice(y(e)); if (p) this.o.drag(d, p * this.v.base / 100); }, true);
       const up = () => { if (d) { d = null; free(true); } }; B.addEventListener('pointerup', up, true); B.addEventListener('pointercancel', up, true); for (const t of ['touchstart', 'touchmove']) B.addEventListener(t, e => { if (d) { if (e.cancelable) e.preventDefault(); e.stopPropagation(); } }, { capture: true, passive: false }); }
   }
-  g.TV = { Chart, setMarket, theme: () => all.forEach(c => c.theme()) };
+  g.TV = { Chart, setMarket, spx50: d => MK.s50[d], theme: () => all.forEach(c => c.theme()) };
 })(globalThis);
