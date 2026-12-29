@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-HK"><head><meta charset="utf-8"><title>睇圖訓練場</title>
-<meta name="claude:search" content="股票睇圖訓練網頁：不斷抽出真實美股歷史走勢，用戶決定買入、沽空定唔入場，並放入場、止蝕、止賺三條線，先到止賺當正確，然後對比 J Law 同 Martin Luk 規則嘅答案。另有升浪圖鑑、起動前共通點統計同個人成績。圖表可以縮放、移動同增減移動平均線。淺粉紅報紙圖表風格，陰陽燭圖。Chart reading trainer, candlestick quiz, trading simulator.">
+<meta name="claude:search" content="股票睇圖訓練網頁：不斷抽出真實美股歷史走勢，另有選股分頁，喺同一日六隻強勢股入面揀最好嘅，用戶決定買入、沽空定唔入場，並放入場、止蝕、止賺三條線，先到止賺當正確，然後對比 J Law 同 Martin Luk 規則嘅答案。另有升浪圖鑑、起動前共通點統計同個人成績。圖表可以縮放、移動同增減移動平均線。淺粉紅報紙圖表風格，陰陽燭圖。Chart reading trainer, candlestick quiz, trading simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&family=Noto+Sans+HK:wght@400;600;800&display=swap">
 <style>
@@ -19,7 +19,7 @@ canvas{display:block;width:100%;background:var(--pap)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>header{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:center;padding-block:12px}header h1{font-size:24px}nav{display:flex;gap:4px;overflow-x:auto}nav button{flex:none;background:none;border-color:transparent;padding-inline:12px}</style>
-<header><h1>睇圖訓練場</h1><nav aria-label="分頁"><button data-v="quiz">測驗</button><button data-v="winners">升浪圖鑑</button><button data-v="study">共通點</button><button data-v="rules">入場規則</button><button data-v="record">成績</button></nav></header>
+<header><h1>睇圖訓練場</h1><nav aria-label="分頁"><button data-v="quiz">測驗</button><button data-v="select">選股</button><button data-v="winners">升浪圖鑑</button><button data-v="study">共通點</button><button data-v="rules">入場規則</button><button data-v="record">成績</button></nav></header>
 <main>
 <style>
 .bar{justify-content:space-between;margin-bottom:8px}.seg{display:flex}.seg button{border-radius:0;padding-inline:11px;margin-left:-1px;font-size:14px}
@@ -55,6 +55,9 @@ dialog{width:min(1180px,100vw);max-width:100vw;max-height:100dvh;border:0;paddin
 <div class="next" id="nb" hidden><button id="again">重播</button><button class="go" id="nx">下一張圖</button></div>
 </section>
 <style>#gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:26px 24px;margin-top:16px}#gl canvas{height:270px}#gl h3{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px}#gl p{font-size:15px;margin:6px 0 0}</style>
+<style>#pk0{gap:4px 20px;margin:6px 0 4px;font-size:15px}#pkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:20px 22px;margin-top:12px}#pkg article{padding:8px;margin:-8px;border:2px solid transparent;border-radius:6px}#pkg article.on{border-color:var(--ink)}#pkg canvas{height:240px;cursor:zoom-in}#pkg h3{display:flex;justify-content:space-between;gap:8px;margin:0 0 6px}#pkn[hidden]+#pkok{grid-column:1/-1}#pkg p span{display:inline-block;margin-right:12px}#pkg p{font-size:14px;margin:6px 0;line-height:1.5}#pks h3{margin-top:18px}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-top:1px solid var(--line)}.stack td,.stack td:last-child{display:flow-root;border:0;padding:2px 0 2px 8em;text-align:left;font-weight:400;white-space:normal}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;color:var(--dim)}}</style>
+<section id="select" hidden></section>
 <section id="winners" hidden><h2>大升浪起動嗰日，張圖係點</h2><p>垂直線就係起動點，左邊係你當時見到嘅，右邊係之後發生嘅。睇完三組升浪，記得睇「失敗例子」：同一種形態，背景分都高，照樣跌。</p><div class="row" id="gf"></div><div id="gl"></div><p><button id="more">再睇多啲</button></p></section>
 <style>
 .big{background:var(--up);color:var(--on);margin:18px calc(50% - 50vw) 0;padding:28px max(16px,calc(50vw - 574px))}.big h2{max-width:22em}
@@ -69,7 +72,7 @@ section h3{margin-top:26px}#quiz h3{margin-top:0}li{margin:5px 0}ul,ol{padding-l
 <section id="rules" hidden></section>
 <section id="record" hidden></section>
 </main>
-<script src="engine.js"></script><script src="lightweight-charts.js"></script><script src="chart.js"></script><script src="coach.js"></script>
+<script src="engine.js"></script><script src="lightweight-charts.js"></script><script src="chart.js"></script><script src="coach.js"></script><script src="select.js"></script>
 <script>
 {
 const ST=/*STUDY*/0;
@@ -109,7 +112,7 @@ function draw(cv,v,mode,set,n){const W=cv.clientWidth,H=cv.clientHeight;if(!W||!
 const cache={};const getF=f=>cache[f]||(cache[f]=fetch('data/'+f+'.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{delete cache[f];throw e}));
 function prep(s){const x=E.decode(s);x.d=x.di.map(k=>M.d[k]);const F=E.feat(x);F.t=s.t;return F}
 const mk=(F,i)=>{const m=F.di[i];return{b50:M.b50[m],rs:E.pct(M.q[Math.min(M.q.length-1,Math.floor(m/5))].map(v=>v/1000),E.rsRaw(F,i))}};
-const mktP=Promise.all([getF('market'),getF('spx').catch(()=>null)]).then(([[m],x])=>{m.name='大市指數';if(x&&x[0].c.length===m.d.length)Object.assign(m,{ix:x[0].c,s50:x[0].s50,s200:x[0].s200,name:'標普 500'});let a=0;m.d=m.d.map(x=>a+=x);m.t=m.d.map(d=>Date.UTC(Math.floor(d/1e4),Math.floor(d/100)%100-1,d%100)/864e5);M=m;TV.setMarket(m)});
+const mktP=Promise.all([getF('market'),getF('spx').catch(()=>null)]).then(([[m],x])=>{m.name='大市指數';if(x&&x[0].c.length===m.d.length)Object.assign(m,{ix:x[0].c,s50:x[0].s50,s200:x[0].s200,name:'標普 500'});let a=0;m.d=m.d.map(x=>a+=x);m.t=m.d.map(d=>Date.UTC(Math.floor(d/1e4),Math.floor(d/100)%100-1,d%100)/864e5);if(!m.s50){m.s50=E.sma(m.ix,50);m.s200=E.sma(m.ix,200)}M=m;TV.setMarket(m)});
 const dt=d=>`${Math.floor(d/1e4)}年${Math.floor(d/100)%100}月${d%100}日`;
 
 /* ---------- 測驗 ---------- */
@@ -203,6 +206,7 @@ const gd=c=>{const g=G[+c.dataset.g];if(!g.F){g.F=prep(g);g.m=mk(g.F,g.i)}const 
 const W2=c=>c.clientWidth>420?130:100;const gt=g=>{const F=g.F||(g.F=prep(g));g.m=g.m||mk(F,g.i);const b=F.c[g.i],e=g.w==='S'?20:g.w==='M'?126:252;let x=0,j0=0;if(g.w==='F'){const r=E.result(F,g.i);return`${r.j-g.i} 日跌 ${p1(r.x,0)}`}for(let j=g.i+1;j<=Math.min(F.n-1,g.i+e);j++)if(F.c[j]>x){x=F.c[j];j0=j}return`${j0-g.i} 日升 ${p1(x/b-1,0)}`};
 async function gal(){await mktP;G=G||await getF('gallery');$('gf').innerHTML=[['S','一個月升三成'],['M','半年升六成'],['L','一年升兩倍'],['F','失敗例子']].map(([k,t])=>`<button data-k="${k}" aria-pressed="${gw===k}">${t}</button>`).join('');const L=G.map((g,i)=>[g,i]).filter(([g])=>g.w===gw);$('gl').innerHTML=L.slice(0,gn).map(([g,i])=>`<article><h3><span>${esc(g.t)} ${CO[g.t]||''}</span><span class="${gw==='F'?'d':'u'}">${gt(g)}</span></h3><div class="dim">${dt(g.d)}，${NM[g.k]}</div><canvas data-g="${i}" role="img" aria-label="${esc(g.t)} 起動前後走勢"></canvas><p></p><button data-b="${i}">放大睇</button></article>`).join('');$('more').hidden=L.length<=gn;$('gl').querySelectorAll('canvas').forEach(c=>io.observe(c))}
 let BC=null;$('gl').onclick=e=>{const b=e.target.closest('[data-b],canvas');if(!b)return;const g=G[+(b.dataset.b??b.dataset.g)],F=g.F||(g.F=prep(g));$('bt').textContent=`${g.t} ${CO[g.t]||''} ${dt(g.d)}`;$('bl').innerHTML=tvl(g.t);$('big').showModal();BC=BC||new TV.Chart($('bc'));requestAnimationFrame(()=>{BC.set({F,i:g.i,end:F.n-1,base:F.c[g.i],dates:true,t:M.t});BC.fit()})};$('bx').onclick=()=>$('big').close();
+const zoom=o=>{$('bt').textContent=o.done?`${o.name}　${o.F.t} ${CO[o.F.t]||''} ${dt(o.F.d[o.i])}`:`圖 ${o.name}`;$('bl').innerHTML=o.done?tvl(o.F.t):'今日收市價定為 100。';$('big').showModal();BC=BC||new TV.Chart($('bc'));requestAnimationFrame(()=>{BC.set({F:o.F,i:o.i,end:o.end,base:o.F.c[o.i],dates:o.done,t:M.t});BC.fit()})};
 $('gf').onclick=e=>{const b=e.target.closest('button');if(b){gw=b.dataset.k;gn=8;gal()}};$('more').onclick=()=>{gn+=8;gal()};
 
 /* ---------- 共通點 ---------- */
@@ -230,8 +234,9 @@ $('rules').innerHTML=`<h2>答案用嘅入場規則</h2><p>規則由兩位公開�
 let db=null,ref=null;const mrg=a=>{if(Array.isArray(a))hist=A.merge(hist,a).slice(-1000)};
 try{mrg(JSON.parse(localStorage.hist||'[]'))}catch{}
 pickUI();
-let wr=Promise.resolve(),cloud=false;function save(){try{localStorage.hist=JSON.stringify(hist);localStorage.cfg=JSON.stringify(cfg)}catch{}if(ref&&cloud){const h=JSON.stringify(hist);wr=wr.then(()=>ref.set({hist:h,cfg:JSON.stringify(cfg)})).catch(()=>{})}}
-(async()=>{try{const c=window.claude;if(!c?.use)return;const u=await c.use('user');db=await c.use('db');if(!db||!u)return;const id=await u.id();if(!id)return;ref=db.doc('data/users/'+id+'/state');const s=await ref.get();if(s.metadata?.fromCache&&!s.exists)return;const n=hist.length;let cn=0;if(s.exists){const D=s.data(),a=JSON.parse(D.hist||'[]');cn=a.length;mrg(a);if(D.cfg){const c=JSON.parse(D.cfg);cfg={risk:c.risk||cfg.risk,acz:Math.max(c.acz||0,cfg.acz||0)}}}cloud=true;if(hist.length!==n||hist.length!==cn)save();pickUI();if(Q&&!Q.done)chk();if(!$('record').hidden)record()}catch{}})();
+let ph=[];const mph=a=>{if(Array.isArray(a)){const m=new Map([...ph,...a].map(h=>[h.z,h]));ph=[...m.values()].sort((x,y)=>x.z-y.z).slice(-1000)}};try{mph(JSON.parse(localStorage.ph||'[]'))}catch{}
+let wr=Promise.resolve(),cloud=false;function save(){try{localStorage.hist=JSON.stringify(hist);localStorage.cfg=JSON.stringify(cfg);localStorage.ph=JSON.stringify(ph)}catch{}if(ref&&cloud){const h=JSON.stringify(hist);wr=wr.then(()=>ref.set({hist:h,cfg:JSON.stringify(cfg),ph:JSON.stringify(ph)})).catch(()=>{})}}
+(async()=>{try{const c=window.claude;if(!c?.use)return;const u=await c.use('user');db=await c.use('db');if(!db||!u)return;const id=await u.id();if(!id)return;ref=db.doc('data/users/'+id+'/state');const s=await ref.get();if(s.metadata?.fromCache&&!s.exists)return;const n=hist.length;let cn=0;if(s.exists){const D=s.data(),a=JSON.parse(D.hist||'[]');cn=a.length;mrg(a);const pa=JSON.parse(D.ph||'[]'),pn=pa.length;mph(pa);if(ph.length!==pn)cn=-1;if(D.cfg){const c=JSON.parse(D.cfg);cfg={risk:c.risk||cfg.risk,acz:Math.max(c.acz||0,cfg.acz||0)}}}cloud=true;if(hist.length!==n||hist.length!==cn)save();pickUI();if(!$('select').hidden)PK.stats();if(Q&&!Q.done)chk();if(!$('record').hidden)record()}catch{}})();
 const won=A.won;
 const main=()=>hist.filter(h=>!h.x);
 function record(){const ALL=hist;{const hist=ALL.filter(h=>!h.x);const n=hist.length;if(!n){$('record').innerHTML='<h2>未有成績</h2><p>答完第一張圖，呢度會開始計你買入、沽空同唔入場嘅命中率，每單賺蝕，同埋邊種形態最易出錯。</p><button class="go" id="st">開始測驗</button>';$('st').onclick=()=>location.hash='quiz';return}
@@ -248,10 +253,12 @@ function record(){const ALL=hist;{const hist=ALL.filter(h=>!h.x);const n=hist.le
 function acd(){const cv=$('ac');if(!cv)return;const W=cv.clientWidth,H=cv.clientHeight,dp=Math.min(2,devicePixelRatio||1);cv.width=W*dp;cv.height=H*dp;const x=cv.getContext('2d'),c=A.account(hist,cfg.acz).c;x.scale(dp,dp);x.fillStyle=PAL.bg;x.fillRect(0,0,W,H);const lo=Math.min(...c)*.995,hi=Math.max(...c)*1.005,R=74,Y=v=>12+(hi-v)/(hi-lo)*(H-24),X=i=>8+i/(c.length-1)*(W-R-8);x.strokeStyle=PAL.line;x.beginPath();x.moveTo(0,Y(A.START));x.lineTo(W-R,Y(A.START));x.stroke();x.strokeStyle=c.at(-1)>=A.START?PAL.up:PAL.dn;x.lineWidth=2;x.beginPath();c.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));x.stroke();x.fillStyle=x.strokeStyle;x.font='600 14px "Libre Franklin",sans-serif';x.textBaseline='middle';x.fillText(usd(c.at(-1)),W-R+4,Math.max(9,Math.min(H-9,Y(c.at(-1)))))}
 function eq(){acd();const cv=$('eq');if(!cv)return;const hist=main();const W=cv.clientWidth,H=cv.clientHeight,dp=Math.min(2,devicePixelRatio||1);cv.width=W*dp;cv.height=H*dp;const x=cv.getContext('2d');x.scale(dp,dp);x.fillStyle=PAL.bg;x.fillRect(0,0,W,H);const S=[['你','u',PAL.ink],['J Law','j','#d9822b'],['Luk','l','#8a7be8']].map(([t,k,c])=>{let a=0;return[t,c,[0,...hist.map(h=>a+=h[k]||0)]]});const al=S.flatMap(s=>s[2]),lo=Math.min(...al,-1),hi=Math.max(...al,1),R=64,Y=v=>14+(hi-v)/(hi-lo)*(H-28),X=i=>10+i/hist.length*(W-R-10);x.strokeStyle=PAL.line;x.beginPath();x.moveTo(0,Y(0));x.lineTo(W-R,Y(0));x.stroke();const L=[];S.forEach(([t,c,a])=>{x.strokeStyle=c;x.lineWidth=2;x.beginPath();a.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));x.stroke();L.push([Y(a.at(-1)),t,c])});L.sort((a,b)=>a[0]-b[0]);for(let i=1;i<3;i++)L[i][0]=Math.max(L[i][0],L[i-1][0]+17);const ov=Math.max(0,L[2][0]-(H-8));x.font='600 14px "Libre Franklin","Noto Sans HK",sans-serif';x.textBaseline='middle';L.forEach(([y,t,c])=>{x.fillStyle=c;x.fillText(t,W-R+6,y-ov)})}
 
+const sm=new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])'))c.dataset.l=c.closest('table').rows[0].cells[c.cellIndex]?.textContent||''});sm.observe($('select'),{childList:true,subtree:true});
+const PK=SELECT({getF,prep,mk,M:()=>M,ready:mktP,draw,zoom,tvl,dt,esc,save,hist:()=>ph});
 /* ---------- 導航 ---------- */
-const VS=['quiz','winners','study','rules','record'];function route(){const v=VS.includes(location.hash.slice(1))?location.hash.slice(1):'quiz';VS.forEach(k=>$(k).hidden=k!==v);document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(v==='winners')gal().catch(()=>$('gl').textContent='載入唔到，請重新開啟呢版。');if(v==='study')study();if(v==='rules')rules();if(v==='record')record();if(v==='quiz')paint();scrollTo({top:0})}
+const VS=['quiz','select','winners','study','rules','record'];function route(){const v=VS.includes(location.hash.slice(1))?location.hash.slice(1):'quiz';VS.forEach(k=>$(k).hidden=k!==v);document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(v==='winners')gal().catch(()=>$('gl').textContent='載入唔到，請重新開啟呢版。');if(v==='select')PK.open();if(v==='study')study();if(v==='rules')rules();if(v==='record')record();if(v==='quiz')paint();scrollTo({top:0})}
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)location.hash=b.dataset.v};addEventListener('hashchange',route);
-const redraw=()=>{pal();TV.theme();paint();eq();if(G)document.querySelectorAll('#gl canvas').forEach(c=>c.on&&gd(c))};let lw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==lw){lw=innerWidth;redraw()}});const mo=new MutationObserver(redraw);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',redraw);document.fonts?.ready.then(redraw);
+const redraw=()=>{pal();TV.theme();paint();if(!$('select').hidden)PK.paint();eq();if(G)document.querySelectorAll('#gl canvas').forEach(c=>c.on&&gd(c))};let lw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==lw){lw=innerWidth;redraw()}});const mo=new MutationObserver(redraw);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',redraw);document.fonts?.ready.then(redraw);
 route();
 (async()=>{let c=null;try{c=JSON.parse(localStorage.cq||'null')}catch{}if(c&&!hist.some(h=>h.f===c[0]&&h.k===c[1]&&h.i===c[2]))try{await mktP;const a=await getF('s'+c[0]);show(build(c[0],c[1],prep(a[c[1]]),c[2],c[3]));nextQ={w:'all',p:make('all')};nextQ.p.catch(()=>nextQ=null);return}catch{}next()})();
 }

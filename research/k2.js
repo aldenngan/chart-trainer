@@ -1,0 +1,6 @@
+const fs=require('fs');const R=[0,1].flatMap(p=>JSON.parse(fs.readFileSync(`k${p}.json`)));const D=new Map();for(const r of R){if(!D.has(r[0]))D.set(r[0],[]);D.get(r[0]).push(r)}
+const G=[...D.values()].filter(g=>g.length>=20);console.log('日數',D.size,'>=20隻',G.length,'平均每日',(R.length/D.size).toFixed(0));
+// 每日隨機抽 6 隻，用唔同方法揀 2 隻
+let sd=5;const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296};const S={rnd:()=>rnd(),rs:r=>r[4],ne:r=>r[5]+r[4]/1000,'rs+tight':r=>r[4]+(r[7]?15:0)+(r[8]?10:0),adr:r=>r[6],lowadr:r=>-r[6],near:r=>r[9],ext:r=>r[12]},T={};let base=0,bR=0,N=0;
+for(let k=0;k<20;k++)for(const g of G){const a=[];const u=new Set();while(a.length<6){const r=g[Math.floor(rnd()*g.length)];if(u.has(r[14]))continue;u.add(r[14]);a.push(r)}const m=a.reduce((x,r)=>x+r[10],0)/6,mR=a.reduce((x,r)=>x+r[11],0)/6;base+=m;bR+=mR;N++;for(const s in S){const p=a.map(r=>[S[s](r),r]).sort((x,y)=>y[0]-x[0]).slice(0,2).map(x=>x[1]),e=(p[0][10]+p[1][10])/2-m,eR=(p[0][11]+p[1][11])/2-mR;const t=T[s]=T[s]||{e:0,w:0,R:0};t.e+=e;t.w+=e>0;t.R+=eR}}
+console.log('全組平均',(100*base/N).toFixed(2)+'%',(bR/N).toFixed(3)+'R');for(const s in T)console.log(s.padEnd(9),'跑贏',(100*T[s].e/N).toFixed(2)+'%','贏面',(100*T[s].w/N).toFixed(1)+'%','R差',(T[s].R/N).toFixed(3));
