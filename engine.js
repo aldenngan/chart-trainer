@@ -120,34 +120,71 @@
     return { act: 'wait', zone: [F.e21[i], F.e9[i]], why: touch(F, i) ? '回調到位，但今日波幅太大，止蝕太闊，等細啲嘅日子' : '背景啱，但未回到均線，等股價返入 9／21 EMA 之間' };
   }
 
-  // 由第 i 日收市後落單，模擬到 i+60。同一日先觸發後見止蝕，一律當止蝕（保守）
+  // 沽空：將兩位嘅買入規則倒轉。J Law 主張沽空創新低嘅股票；Luk 會沽弱勢股反彈到向下均線嘅位置。
+  const weakTrend = (F, i) => F.c[i] < F.s50[i] && F.c[i] < F.s200[i] && F.s50[i] < F.s50[i - 20] && F.s200[i] < F.s200[i - 20];
+  function jshort(F, i, m) {
+    const c = F.c[i], A = F.adr[i], no = why => ({ side: 'short', act: 'skip', why });
+    if (!weakTrend(F, i)) return no('跌勢未確立：要跌穿 50 同 200 日線，而且兩條線都向下');
+    if (m.rs > 30) return no('相對強度唔夠弱，唔係落後股');
+    if (c / F.s50[i] - 1 < -Math.max(0.25, 5 * A)) return no('離 50 日線太遠，追沽容易遇到急彈');
+    const P = F.l40[i - 1], ok = (en, st) => st / en - 1 <= 0.08, S = o => ({ side: 'short', act: 'buy', ...o });
+    if (c < P && c >= P * 0.95) return S({ type: 'open', kind: '跌穿 40 日低位跟進', en: c, st: Math.min(F.h[i] * 1.002, c * 1.075), lim: P * 0.95, why: '收市跌穿 40 日低位，未超過 5%' });
+    if (c < P) return no('已經低過跌穿位 5% 以上，唔追沽');
+    const mx = Math.max(F.h[i], F.h[i - 1], F.h[i - 2]);
+    for (const [k, nm] of [['s20', '20'], ['s50', '50']]) if (Math.max(F.h[i], F.h[i - 1]) >= F[k][i] * 0.99 && c < F[k][i] && F.l20[i] <= c * (1 - 1.5 * A)) { const en = F.l[i] * 0.999, st = mx * 1.002; if (ok(en, st)) return S({ type: 'stop', kind: `反彈到 ${nm} 日線受阻`, en, st, why: `反彈到 ${nm} 日線企唔返上去，跌穿今日低位先沽，升穿反彈高位止蝕` }); }
+    const t = tight(F, i);
+    if (t) { const en = t.L * 0.999, st = ok(en, t.H * 1.002) ? t.H * 1.002 : mx * 1.002; if (ok(en, st)) return S({ type: 'stop', kind: '跌穿緊窄區', en, st, why: `低位 ${t.w} 日緊窄整固，跌穿低位先沽，升穿高位止蝕` }); }
+    return { side: 'short', act: 'wait', why: '跌勢啱，但搵唔到 8% 以內嘅技術止蝕位' };
+  }
+  function lukNoShort(F, i) {
+    if (!(F.e9[i] < F.e21[i] && F.e21[i] < F.e50[i] && F.e21[i] < F.e21[i - 5] && F.e50[i] < F.e50[i - 10])) return '9、21、50 EMA 未順序向下';
+    if (!(F.c[i] < F.s200[i] && (ret(F, i, 21) <= -0.1 || ret(F, i, 63) <= -0.2))) return '之前跌勢唔夠弱';
+    if (F.adr[i] < 0.025) return '日均波幅低過 2.5%，股性太慢';
+    return '';
+  }
+  const touchS = (F, i) => F.h[i] >= F.e9[i] * 0.995 && F.c[i] <= F.e21[i] * 1.015 && F.l10[i] <= F.c[i] * (1 - F.adr[i]);
+  function lukAtS(F, t) { if (lukNoShort(F, t) || !touchS(F, t)) return null; const en = F.l[t] * 0.999, st = F.h[t] * 1.002; return st / en - 1 <= Math.min(0.08, 1.8 * F.adr[t]) ? { en, st } : null; }
+  function lshort(F, i) {
+    const no = lukNoShort(F, i); if (no) return { side: 'short', act: 'skip', why: no };
+    const a = lukAtS(F, i); if (a) return { side: 'short', act: 'buy', type: 'stop', kind: '弱勢反彈到 9／21 EMA', en: a.en, st: a.st, why: '弱勢股反彈到向下嘅 9／21 EMA，跌穿今日低位先沽，止蝕放今日高位' };
+    return { side: 'short', act: 'wait', zone: [F.e9[i], F.e21[i]], why: touchS(F, i) ? '反彈到位，但今日波幅太大，止蝕太闊' : '跌勢啱，但未反彈到均線，等股價返上 9／21 EMA 之間' };
+  }
+  const pick = (a, b) => a.act !== 'skip' ? a : b.act !== 'skip' ? b : a;
+  const jplan = (F, i, m, E) => pick(jlaw(F, i, m, E), jshort(F, i, m)), lplan = (F, i) => pick(luk(F, i), lshort(F, i));
+
+  // 由第 i 日收市後落單，模擬到 i+60。p.side 係 'short' 就倒轉計；有 p.tp 就先到止賺或止蝕離場，否則用均線離場。
+  // 同一日止賺止蝕都掂到，一律當止蝕（保守）。end：tp 止賺、st 止蝕、line 均線、open 到期
   const SIM = 60;
   function run(F, i, p, line, win = 10) {
     if (!p || p.act !== 'buy') return null;
+    const s = p.side === 'short' ? -1 : 1, Hi = s > 0 ? F.h : F.l, Lo = s > 0 ? F.l : F.h, ge = (a, b) => s * a >= s * b, le = (a, b) => s * a <= s * b, mx = (a, b) => ge(a, b) ? a : b, mn = (a, b) => le(a, b) ? a : b;
     const e = Math.min(F.n - 1, i + SIM); let f = -1, px = 0;
     for (let j = i + 1; j <= Math.min(e, i + win); j++) {
-      if (p.type === 'open') { if (F.o[j] > (p.lim || Infinity) || F.o[j] <= p.st) return { hit: false, why: '翌日開市價唔喺可買區' }; f = j; px = F.o[j]; break; }
-      if (p.type === 'limit') { if (F.l[j] <= p.en) { f = j; px = Math.min(F.o[j], p.en); break; } continue; }
-      if (F.h[j] >= p.en) { if (F.o[j] > p.en * 1.05) return { hit: false, why: '裂口高開超過 5%，唔追' }; f = j; px = Math.max(F.o[j], p.en); break; }
-      if (F.c[j] < p.st) return { hit: false, why: '未觸發已經跌穿止蝕位，取消' };
+      if (p.type === 'open') { if ((p.lim && !le(F.o[j], p.lim)) || le(F.o[j], p.st)) return { hit: false, why: '翌日開市價唔喺可入場區' }; f = j; px = F.o[j]; break; }
+      if (p.type === 'limit') { if (le(Lo[j], p.en)) { f = j; px = mn(F.o[j], p.en); break; } continue; }
+      if (ge(Hi[j], p.en)) { if (s * (F.o[j] / p.en - 1) > 0.05) return { hit: false, why: '裂口開市超過 5%，唔追' }; f = j; px = mx(F.o[j], p.en); break; }
+      if (s * F.c[j] < s * p.st) return { hit: false, why: '未觸發已經越過止蝕位，取消' };
     }
     if (f < 0) return { hit: false, why: `${win} 日內冇觸發` };
-    if (px <= p.st) return { hit: true, f, px, x: f, xp: px, R: -1, mx: 0 };
-    const risk = px - p.st; let mx = 0;
+    const out = (x, xp, end) => ({ hit: true, f, px, x, xp, R: s * (xp - px) / risk, mx: best, end, open: end === 'open' });
+    const risk = s * (px - p.st); let best = 0;
+    if (risk <= 0) return { hit: true, f, px, x: f, xp: px, R: -1, mx: 0, end: 'st' };
+    if (p.tp && ge(px, p.tp)) return { hit: false, why: '開市已經越過止賺位，冇得入場' };
     for (let j = f; j <= e; j++) {
-      if (j > f && F.o[j] <= p.st) return { hit: true, f, px, x: j, xp: F.o[j], R: (F.o[j] - px) / risk, mx };
-      if (F.l[j] <= p.st) return { hit: true, f, px, x: j, xp: p.st, R: -1, mx };
-      mx = Math.max(mx, (F.h[j] - px) / risk);
-      if (j > f && F.c[j] < F[line][j]) return { hit: true, f, px, x: j, xp: F.c[j], R: (F.c[j] - px) / risk, mx };
+      if (j > f && le(F.o[j], p.st)) return out(j, F.o[j], 'st');
+      if (le(Lo[j], p.st)) return out(j, p.st, 'st');
+      best = Math.max(best, s * (Hi[j] - px) / risk);
+      if (p.tp) { if (j > f && ge(F.o[j], p.tp)) return out(j, F.o[j], 'tp'); if (ge(Hi[j], p.tp) && (j > f || p.type !== 'limit' || ge(F.c[j], p.tp))) return out(j, p.tp, 'tp'); }
+      else if (j > f && s * F.c[j] < s * F[line][j]) return out(j, F.c[j], 'line');
     }
-    return { hit: true, f, px, x: e, xp: F.c[e], R: (F.c[e] - px) / risk, mx, open: true };
+    return out(e, F.c[e], 'open');
   }
   const runJ = (F, i, p) => run(F, i, p, 's20');
-  // Luk：今日未到位就等，之後 10 日內邊日回調到位就用嗰日嘅高低位
+  // Luk：今日未到位就等，之後 10 日內邊日到位就用嗰日嘅高低位
   function runL(F, i, p) {
-    if (p.act === 'skip') return null;
-    for (let t = i; t < Math.min(F.n - 1, i + 10); t++) { const a = t === i ? (p.act === 'buy' ? p : null) : lukAt(F, t); if (!a) continue; const r = run(F, t, { act: 'buy', type: 'stop', en: a.en, st: a.st }, 'e21', 1); if (r && r.hit) return { ...r, st: a.st, t }; }
-    return { hit: false, why: '10 日內冇出現回調轉強' };
+    if (p.act === 'skip') return null; const sh = p.side === 'short', at = sh ? lukAtS : lukAt;
+    for (let t = i; t < Math.min(F.n - 1, i + 10); t++) { const a = t === i ? (p.act === 'buy' ? p : null) : at(F, t); if (!a) continue; const r = run(F, t, { side: p.side, act: 'buy', type: 'stop', en: a.en, st: a.st }, 'e21', 1); if (r && r.hit) return { ...r, st: a.st, t }; }
+    return { hit: false, why: sh ? '10 日內冇出現反彈受阻' : '10 日內冇出現回調轉強' };
   }
 
   // 可以出題嘅日子：夠歷史、夠成交、唔係冇波幅嘅舊報價
@@ -164,5 +201,5 @@
     const di = new Int32Array(n); for (let i = 0, x = s.i0; i < n; i++) { x += q[5 * n + i]; di[i] = x; }
     return { di, o: pick(0, s.p0, s.ps), h: pick(1, s.p0, s.ps), l: pick(2, s.p0, s.ps), c: pick(3, s.p0, s.ps), v: pick(4, s.v0, s.vs) };
   }
-  g.ENG = { feat, cat, CATS, result, thr, edges, usable, pct, jlaw, luk, run, runJ, runL, climax, tight, rsRaw, ret, up, stack, strong, touch, decode, sma, ema, HZ, SIM, pc };
+  g.ENG = { feat, cat, CATS, result, thr, edges, usable, pct, jlaw, luk, jshort, lshort, jplan, lplan, run, runJ, runL, climax, tight, rsRaw, ret, up, stack, strong, touch, decode, sma, ema, HZ, SIM, pc };
 })(globalThis);
