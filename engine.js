@@ -179,6 +179,16 @@
     }
     return out(e, F.c[e], 'open');
   }
+  // 到止賺之後改咗止蝕止賺，由第 j 日收市後繼續行到第 e 日。同一日兩邊都掂到當止蝕；冇設止賺就 tp 係 null
+  function cont(F, j, e, p) {
+    const s = p.side === 'short' ? -1 : 1, Hi = s > 0 ? F.h : F.l, Lo = s > 0 ? F.l : F.h;
+    for (let k = j + 1; k <= e; k++) {
+      if (s * F.o[k] <= s * p.st) return { x: k, xp: F.o[k], end: 'mv' };
+      if (s * Lo[k] <= s * p.st) return { x: k, xp: p.st, end: 'mv' };
+      if (p.tp && s * Hi[k] >= s * p.tp) return { x: k, xp: s * F.o[k] > s * p.tp ? F.o[k] : p.tp, end: 'tp' };
+    }
+    return { x: e, xp: F.c[e], end: 'exp' };
+  }
   const runJ = (F, i, p) => run(F, i, p, 's20');
   // Luk：今日未到位就等，之後 10 日內邊日到位就用嗰日嘅高低位
   function runL(F, i, p) {
@@ -201,5 +211,5 @@
     const di = new Int32Array(n); for (let i = 0, x = s.i0; i < n; i++) { x += q[5 * n + i]; di[i] = x; }
     return { di, o: pick(0, s.p0, s.ps), h: pick(1, s.p0, s.ps), l: pick(2, s.p0, s.ps), c: pick(3, s.p0, s.ps), v: pick(4, s.v0, s.vs) };
   }
-  g.ENG = { feat, cat, CATS, result, thr, edges, usable, pct, jlaw, luk, jshort, lshort, jplan, lplan, run, runJ, runL, climax, tight, rsRaw, ret, up, stack, strong, touch, decode, sma, ema, HZ, SIM, pc };
+  g.ENG = { feat, cat, CATS, result, thr, edges, usable, pct, jlaw, luk, jshort, lshort, jplan, lplan, run, runJ, runL, cont, climax, tight, rsRaw, ret, up, stack, strong, touch, decode, sma, ema, HZ, SIM, pc };
 })(globalThis);
