@@ -37,10 +37,12 @@
   const why = (F, i, side, ks, c) => W[side].filter(w => ks.includes(w.k)).map(w => { const r = w.f ? w.f(F, i, c) : [null, '冇具體理由，核對唔到']; return { k: w.k, t: w.t, ok: r[0], v: r[1] }; });
 
   const won = h => h.w === undefined ? +(h.g === h.r) : h.w, key = h => h.f + '_' + h.k + '_' + h.i;
-  // 重考：錯咗 3 日後再考；之後連續答啱，隔 7 日、21 日；第三次啱就畢業。未分勝負就 3 日後再嚟，唔影響進度
-  const GAP = [3, 7, 21];
+  // 重考：錯咗 7 日後再考；之後連續答啱，隔 21 日、60 日；第三次啱就畢業。未分勝負就 7 日後再嚟，唔影響進度
+  const GAP = [7, 21, 60], Z0 = Date.UTC(2026, 11, 29); // 舊紀錄冇時間，當係 2026-12-29 作答
+  // 隨機模式：上次重考之後最少做夠 10 題新題，之後每題兩成機會，平均大約十五題一次
+  const mix = (hist, r) => { let n = 0; for (let i = hist.length - 1; i >= 0 && !hist[i].x; i--) n++; return n >= 10 && r < 0.2; };
   function reviews(hist) {
-    const m = new Map(); hist.forEach(h => { const k = key(h), w = won(h); let r = m.get(k); if (w === 0) m.set(k, { h: r ? r.h : h, step: 0, due: (h.z || 0) + (h.z ? GAP[0] * DAY : 0) }); else if (r && w === 1) { r.step++; r.step >= GAP.length ? r.due = Infinity : r.due = h.z + GAP[r.step] * DAY; } else if (r) r.due = h.z + GAP[0] * DAY; });
+    const m = new Map(); hist.forEach(h => { const k = key(h), w = won(h); let r = m.get(k); if (w === 0) m.set(k, { h: r ? r.h : h, step: 0, due: (h.z || Z0) + GAP[0] * DAY }); else if (r && w === 1) { r.step++; r.step >= GAP.length ? r.due = Infinity : r.due = h.z + GAP[r.step] * DAY; } else if (r) r.due = h.z + GAP[0] * DAY; });
     const a = [...m.values()]; return { all: a, open: a.filter(r => r.due < Infinity), done: a.filter(r => r.due === Infinity).length, due: t => a.filter(r => r.due <= t).sort((x, y) => x.due - y.due) };
   }
   // 戶口：每單冒 q%（佔當時戶口），賺蝕 = q × R。唔用孖展，止蝕好窄時注碼最多係成個戶口
@@ -52,5 +54,5 @@
   }
   // 合併本機同雲端紀錄：同一次作答只留一份，有離場結果嗰份優先
   function merge(a, b) { const m = new Map(); for (const h of [...a, ...b]) { const k = key(h) + '_' + (h.z || 0), o = m.get(k); if (!o || (o.d === undefined && h.d !== undefined)) m.set(k, h); } return [...m.values()].sort((x, y) => (x.z || 0) - (y.z || 0)); }
-  g.COACH = { W, why, won, key, reviews, account, size, merge, START, GAP };
+  g.COACH = { W, why, won, key, reviews, account, size, merge, mix, START, GAP };
 })(globalThis);
