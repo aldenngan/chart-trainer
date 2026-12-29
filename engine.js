@@ -197,6 +197,25 @@
     return { hit: false, why: sh ? '10 日內冇出現反彈受阻' : '10 日內冇出現回調轉強' };
   }
 
+  // 兩位交易員揀股會睇嘅指標，逐項對；選股訓練同統計共用
+  function traits(F, i, m) {
+    const c = F.c[i], A = F.adr[i], t = tight(F, i), P = F.h40[i - 1], x = c / F.s50[i] - 1, d9 = c / F.e9[i] - 1, cl = !!climax(F, i);
+    return [
+      { k: 'up', w: 'J', ok: up(F, i), v: `50 日線${F.s50[i] > F.s50[i - 20] ? '向上' : '向下'}，200 日線${F.s200[i] > F.s200[i - 20] ? '向上' : '向下'}` },
+      { k: 'rs', w: 'J', ok: m.rs >= 80, v: `強過 ${Math.round(m.rs)}% 股份` },
+      { k: 'high', w: 'J', ok: c >= 0.85 * F.hi[i], v: `離 52 周高 ${pc(c / F.hi[i] - 1)}` },
+      { k: 'pivot', w: 'J', ok: c >= 0.95 * P && c <= 1.05 * P, v: `離 40 日高位 ${pc(c / P - 1, 1)}` },
+      { k: 'tight', w: 'J', ok: !!t, v: t ? `${t.w} 日波幅 ${pc(t.r, 1)}` : '近幾日波幅太闊' },
+      { k: 'dry', w: 'J', ok: F.v10[i] < F.v50[i], v: `10 日均量係 50 日嘅 ${Math.round(F.v10[i] / F.v50[i] * 100)}%` },
+      { k: 'ext', w: 'J', ok: x < Math.max(0.3, 6 * A), v: `離 50 日線 ${pc(x)}` },
+      { k: 'stack', w: 'L', ok: stack(F, i), v: `9、21、50 EMA ${stack(F, i) ? '順序向上' : '未順序向上'}` },
+      { k: 'lead', w: 'L', ok: strong(F, i), v: `近 1 個月 ${pc(ret(F, i, 21))}，3 個月 ${pc(ret(F, i, 63))}` },
+      { k: 'adr', w: 'L', ok: A >= 0.025, v: `日均波幅 ${pc(A, 1)}` },
+      { k: 'ema', w: 'L', ok: touch(F, i), v: `離 9 EMA ${pc(d9, 1)}` },
+      { k: 'top', w: 'L', ok: !cl, v: cl ? '半年內出現過高潮頂' : '半年內冇高潮頂' },
+    ];
+  }
+
   // 可以出題嘅日子：夠歷史、夠成交、唔係冇波幅嘅舊報價
   function usable(F, i) {
     if (i < 272 || i + SIM >= F.n || F.c[i] * F.v50[i] < Math.max(1e5, 5e6 * Math.pow(1.06, F.d[i] / 1e4 - 2026))) return false;
@@ -211,5 +230,5 @@
     const di = new Int32Array(n); for (let i = 0, x = s.i0; i < n; i++) { x += q[5 * n + i]; di[i] = x; }
     return { di, o: pick(0, s.p0, s.ps), h: pick(1, s.p0, s.ps), l: pick(2, s.p0, s.ps), c: pick(3, s.p0, s.ps), v: pick(4, s.v0, s.vs) };
   }
-  g.ENG = { feat, cat, CATS, result, thr, edges, usable, pct, jlaw, luk, jshort, lshort, jplan, lplan, run, runJ, runL, cont, climax, tight, rsRaw, ret, up, stack, strong, touch, decode, sma, ema, HZ, SIM, pc };
+  g.ENG = { feat, cat, CATS, traits, result, thr, edges, usable, pct, jlaw, luk, jshort, lshort, jplan, lplan, run, runJ, runL, cont, climax, tight, rsRaw, ret, up, stack, strong, touch, decode, sma, ema, HZ, SIM, pc };
 })(globalThis);
