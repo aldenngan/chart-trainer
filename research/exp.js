@@ -14,6 +14,6 @@ const seen=new Set;const ks=Object.keys(B);let g=0;while(want.size<400&&g++<9000
 const out=[];for(const p of[0,1])each(p,s=>{const c=want.get(p+':'+s.pos);if(!c)return;let a=Math.max(0,c[3]-280),b=Math.min(s.d.length,c[4]+70);if(b-a>4000){const z=a+Math.floor(rnd()*(b-a-4000));a=z;b=z+4000}out.push(enc(s,a,b))});
 for(let i=out.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[out[i],out[j]]=[out[j],out[i]]}
 for(let i=0;i<out.length;i+=5)fs.writeFileSync(S+'s'+(i/5)+'.json',JSON.stringify(out.slice(i,i+5)));
-const w=M.q.filter((_,i)=>i%5===0).map(q=>q.map(x=>Math.round(x*1000)));let pv=0;fs.writeFileSync(S+'market.json',JSON.stringify([{d:M.d.map(d=>{const r=d-pv;pv=d;return r}),ix:M.ix.map(x=>+x.toPrecision(5)),b50:M.b50.map(Math.round),q:w}]));
+const w=M.q.filter((_,i)=>i%5===0).map(q=>q.map(x=>Math.round(x*1000)));let pv=0;fs.writeFileSync(S+'market.json',JSON.stringify([{d:M.d.map(d=>{const r=d-pv;pv=d;return r}),ix:M.ix.map(x=>+x.toPrecision(5)),b50:M.b50.map(Math.round),b200:M.b200.map(Math.round),q:w}]));
 const R=JSON.parse(fs.readFileSync('study.json'));delete R.win;delete R.fail;fs.writeFileSync('study_small.json',JSON.stringify(R));
 console.log(out.length,out.reduce((a,x)=>a+x.n,0),[...new Set(out.map(x=>M.d[x.i0]/1e5|0))]+'');

@@ -24,18 +24,18 @@ canvas{display:block;width:100%;background:var(--pap)}
 <style>
 .bar{justify-content:space-between;margin-bottom:8px}.seg{display:flex}.seg button{border-radius:0;padding-inline:11px;margin-left:-1px;font-size:14px}
 .tb,.ma,.add{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.box canvas{background:none;width:auto}.zoom{position:absolute;left:8px;top:6px;z-index:4;opacity:.92}.zoom button{min-height:38px;min-width:40px;padding:2px 10px}.ma{gap:6px;flex-wrap:nowrap;overflow-x:auto}.ma button{flex:none}.tb{gap:6px;flex-wrap:nowrap;overflow-x:auto}.tb .seg{flex:none;padding-left:1px}.ma button{font-size:14px;padding:4px 10px;min-height:38px}.ma i{display:inline-block;width:14px;height:4px;margin-right:6px;vertical-align:middle}.ma span{color:var(--dim)}.add input{font:inherit;color:inherit;background:var(--pap);border:1px solid var(--line);border-radius:4px;width:5.5em;padding:6px 10px}
-.box{position:relative;height:clamp(330px,52vh,560px);margin-inline:-16px;border-block:1px solid var(--line)}.shade{position:absolute;top:0;bottom:26px;z-index:3;pointer-events:none;border-left:1px solid var(--ink);background:color-mix(in srgb,var(--line) 26%,transparent)}
+.box{position:relative;height:clamp(330px,52vh,560px);margin-inline:-16px;border-block:1px solid var(--line)}.tg{margin:8px 0 0;align-items:center}.tg button[aria-pressed=true]{background:var(--ink)}.cap{font-size:14px;padding:8px 0 4px;line-height:1.45}.c5{color:light-dark(#a85a10,#eba04f)}.c2{color:light-dark(#5a49c4,#a99cf5)}.pb{position:relative;height:130px;margin-inline:-16px;border-block:1px solid var(--line)}.pb canvas{background:none;width:auto}.pb .shade{bottom:0}.shade{position:absolute;top:0;bottom:26px;z-index:3;pointer-events:none;border-left:1px solid var(--ink);background:color-mix(in srgb,var(--line) 26%,transparent)}
 dialog{width:min(1180px,100vw);max-width:100vw;max-height:100dvh;border:0;padding:14px 16px;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#000a}dialog h3{margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:10px}dialog .box{height:min(62dvh,620px)}
 #tm{display:grid;grid-template-columns:auto auto minmax(0,1fr) 5em;gap:8px;align-items:center;margin:8px 0}#tm button{padding-inline:10px;font-size:15px}#tr{width:100%;height:44px;accent-color:var(--up)}#tl{font-size:14px;text-align:right}
 #ctx{display:flex;flex-wrap:wrap;gap:2px 20px;margin:8px 0;font-size:15px}
 .q{display:grid;gap:14px;margin-top:10px}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.three button{min-height:56px;font-weight:600;padding:6px;line-height:1.25}
 .step{display:grid;grid-template-columns:4.2em 48px minmax(0,1fr) 48px;gap:8px;align-items:center;text-align:center}.step button{padding:0;font-size:20px}.step output{font-weight:800}
-@media(min-width:860px){.box{margin-inline:0;border:1px solid var(--line)}.q{grid-template-columns:1fr 1fr;align-items:start}}
+@media(min-width:860px){.box,.pb{margin-inline:0;border:1px solid var(--line)}.pb{height:150px}.q{grid-template-columns:1fr 1fr;align-items:start}}
 </style>
 <section id="quiz">
 <div class="row bar"><select id="pick" aria-label="形態"></select></div>
-<div id="cv"></div>
 <div id="tm" hidden><button id="t0">答題時點</button><button id="t1">60 日後</button><input type="range" id="tr" min="0" max="60" value="0" aria-label="睇到第幾日"><output id="tl"></output></div>
+<div id="cv"></div>
 <div id="read" class="dim" aria-live="off"></div>
 <div id="ctx"></div>
 <div class="q" id="ask"><div><h3 id="q1">之後 40 個交易日會點？</h3><div class="three" id="dir" style="margin-top:8px"></div></div>
@@ -106,7 +106,7 @@ function draw(cv,v,mode,set,n){const W=cv.clientWidth,H=cv.clientHeight;if(!W||!
 const cache={};const getF=f=>cache[f]||(cache[f]=fetch('data/'+f+'.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{delete cache[f];throw e}));
 function prep(s){const x=E.decode(s);x.d=x.di.map(k=>M.d[k]);const F=E.feat(x);F.t=s.t;return F}
 const mk=(F,i)=>{const m=F.di[i];return{b50:M.b50[m],rs:E.pct(M.q[Math.min(M.q.length-1,Math.floor(m/5))].map(v=>v/1000),E.rsRaw(F,i))}};
-const mktP=getF('market').then(([m])=>{let a=0;m.d=m.d.map(x=>a+=x);m.t=m.d.map(d=>Date.UTC(Math.floor(d/1e4),Math.floor(d/100)%100-1,d%100)/864e5);M=m});
+const mktP=getF('market').then(([m])=>{let a=0;m.d=m.d.map(x=>a+=x);m.t=m.d.map(d=>Date.UTC(Math.floor(d/1e4),Math.floor(d/100)%100-1,d%100)/864e5);M=m;TV.setMarket(m)});
 const dt=d=>`${Math.floor(d/1e4)}年${Math.floor(d/100)%100}月${d%100}日`;
 
 /* ---------- 測驗 ---------- */
@@ -130,7 +130,7 @@ for(const[b,k,d]of[['e-','en',-1],['e+','en',1],['s-','st',-1],['s+','st',1]])$(
 function say(j){if(!Q)return;const F=Q.F;if(j==null||j>Q.end||j<0){$('read').textContent='今日收市價定為 100。撳圖睇每日數字。';return}const k=j-Q.i;$('read').textContent=`${k?(k<0?-k+' 日前':'之後第 '+k+' 日'):'今日'}　開 ${y(F.o[j])}　高 ${y(F.h[j])}　低 ${y(F.l[j])}　收 ${y(F.c[j])}　成交量係 50 日均量 ${(F.v[j]/F.v50[j]).toFixed(1)} 倍`}
 const E1=()=>{const x=(E.thr(Q.F,Q.i)*100).toFixed(0);$('q1').textContent=`之後 40 個交易日，先升 ${x}% 定先跌 ${x}%？`;$('dir').querySelectorAll('button').forEach((b,k)=>b.innerHTML=['上升<br>先到 +'+x+'%','橫行<br>兩邊都未到','下跌<br>先到 −'+x+'%'][k])};
 function show(q){cancelAnimationFrame(anim);Q=q;seen.add(q.f+'_'+q.k+'_'+q.i);segD();segO();$('ask').hidden=false;$('ans').hidden=true;$('read').textContent='今日收市價定為 100。撳圖睇每日數字。';
- QC.setTf('d');$('ctx').innerHTML=`<span>大市：<b>${Math.round(q.m.b50)}%</b> 股份企喺 50 日線上</span><span>相對強度：強過 <b>${Math.round(q.m.rs)}%</b> 股份</span><span>日均波幅 <b>${p1(q.F.adr[q.i])}</b></span><span>離 52 周高 <b>${E.pc(q.F.c[q.i]/q.F.hi[q.i]-1)}</b></span>`;chk();try{localStorage.cq=JSON.stringify([q.f,q.k,q.i,q.c])}catch{}}
+ QC.setTf('d');$('ctx').innerHTML=`<span>相對強度：強過 <b>${Math.round(q.m.rs)}%</b> 股份</span><span>日均波幅 <b>${p1(q.F.adr[q.i])}</b></span><span>離 52 周高 <b>${E.pc(q.F.c[q.i]/q.F.hi[q.i]-1)}</b></span>`;chk();try{localStorage.cq=JSON.stringify([q.f,q.k,q.i,q.c])}catch{}}
 async function next(){$('ans').hidden=true;$('ask').hidden=true;$('read').textContent='抽緊下一張圖…';const w=$('pick').value;try{const q=nextQ&&nextQ.w===w?await nextQ.p:await make(w);nextQ=null;show(q);nextQ={w,p:make(w)};nextQ.p.catch(()=>nextQ=null)}catch{nextQ=null;$('read').innerHTML='載入唔到圖表數據。<button id="re">再試</button>';$('re').onclick=next}scrollTo({top:0})}
 $('pick').innerHTML='<option value="all">全部形態隨機</option>'+E.CATS.map(c=>`<option value="${c}">只練：${NM[c]}</option>`).join('');$('pick').onchange=()=>{nextQ=null;next()};
 const rt=r=>!r?'—':!r.hit?'冇成交':(r.R>0?'<span class="u">+':'<span class="d">')+r.R.toFixed(1).replace('-','−')+'R</span>';
@@ -141,6 +141,7 @@ function reveal(ok){$('ask').hidden=true;const to=Q.i+E.SIM;QC.setTf('d');
  const o=ST.cats[Q.c],F=Q.F,all=ST.all;
  $('ans').innerHTML=`<div class="verdict">${ok===null?'':ok?'方向估中。':'方向估錯。'}${KN[Q.res.k]}${Q.res.k==='side'?'，40 日內兩邊都未到':`，第 ${Q.res.j-Q.i} 日先到 ${Q.res.k==='up'?'+':'−'}${(Q.res.x*100).toFixed(0)}%`}</div>
  <div class="dim">${esc(F.t)}${CO[F.t]?'（'+CO[F.t]+'）':''}，${dt(F.d[Q.i])}　形態：${NM[Q.c]}　${tvl(F.t)}</div>
+ <p>之後 60 日：呢隻股 <b>${E.pc(F.c[to]/Q.base-1)}</b>，同期大市 <b>${E.pc(M.ix[F.di[to]]/M.ix[F.di[Q.i]]-1)}</b>。市寬由 ${M.b50[F.di[Q.i]]}% 變成 ${M.b50[F.di[to]]}%。</p>
  <table class="cmp"><thead><tr><th>邊個</th><th>點做</th><th style="text-align:right">結果</th></tr></thead><tbody>
  <tr><td><b>你</b></td><td>${Q.o==='buy'?sub(Q.uP,Q.rU):'唔入場'}</td><td>${rt(Q.rU)}</td></tr>
  <tr><td><b style="color:#c06d1c">J Law</b></td><td><b>${Q.J.act==='buy'?Q.J.kind:Q.J.act==='wait'?'繼續等':'唔做'}</b>　${Q.J.why}。${sub(Q.J,Q.rJ)}</td><td>${rt(Q.rJ)}</td></tr>
@@ -181,7 +182,7 @@ function rules(){const j=ST.mast.J,l=ST.mast.L,T=[['J Law 樞紐點突破',j['k:
 $('rules').innerHTML=`<h2>答案用嘅入場規則</h2><p>規則由兩位公開訪問、你嘅課程筆記同 Model Book 整理，再改寫成電腦可以判斷嘅日線版本。係近似，唔係兩位本人對嗰隻股嘅實際決定。</p><div class="two"><div><h3>J Law：多重優勢加樞紐點</h3><ul><li>企喺 50 同 200 日線上，兩條線都向上。</li><li>八項優勢最少五項成立，唔可以太過熱。</li><li>最少 3 日嘅緊窄區，波幅 10% 以內，高位就係樞紐點，升穿先買。</li><li>或者回踩 20／50 日線企穩，升穿當日高位先買。</li><li>高過樞紐 5% 唔追。</li><li>技術止蝕要喺 8% 以內，搵唔到就唔做。</li><li>測驗離場：掂止蝕，或者收市跌穿 20 日線。</li></ul></div><div><h3>Martin Luk：等領頭股回調</h3><ul><li>9 EMA 高過 21，21 高過 50，全部向上。</li><li>之前有強勁升勢，日均波幅 2.5% 以上。</li><li>唔追橫行突破，等股價回到 9／21 EMA 之間。</li><li>升穿回調當日高位先買，止蝕放當日低位。</li><li>止蝕太闊就等下一日。</li><li>高潮頂之後嘅靚形態當陷阱。</li><li>測驗離場：掂止蝕，或者收市跌穿 21 EMA。</li></ul></div></div>
 <h3>機械式跟足規則，結果係點</h3><p>同一套規則放落全部歷史圖，未計佣金同滑價。平均 R 即係每冒 1 蚊風險賺幾多。</p><table class="cmp"><thead><tr><th>做法</th><th>成交次數</th><th>贏面</th><th style="text-align:right">平均 R</th></tr></thead><tbody>${T.map(([n,x])=>`<tr><td>${n}</td><td>${x.hit.toLocaleString()}</td><td>${p1(x.win/x.hit,0)}</td><td class="${x.R>0?'u':'d'}">${(x.R/x.hit>0?'+':'−')+Math.abs(x.R/x.hit).toFixed(2)}</td></tr>`).join('')}</tbody></table>
 <p>平均接近打和，贏面只有兩至四成。意思係淨係識認形態同買入位，未足以賺錢；兩位嘅成績仲靠揀領頭板塊、睇市況加減注碼、讓贏家跑。Luk 係用 1 至 5 分鐘圖入場，止蝕通常 1% 至 1.5%，日線做唔到呢種精度，所以佢嗰行會被低估。</p>
-<h3>測驗點計</h3><ul><li>升跌目標係日均波幅 4 倍，最少 8%，最多 25%，睇收市價先到邊邊。</li><li>買盤 10 日內有效；同一日又成交又掂止蝕，一律當輸。</li><li>1R 係你入場價同止蝕價之間嘅距離。</li><li>題目由 400 隻隨機抽出嘅股票即場產生，揀日子時唔會睇之後升跌，所以失敗率同現實一樣。</li></ul><p class="dim">參考：<a href="https://traderlion.com/profile/j-law/11-lessons-from-j-law/">TraderLion：J Law 訪問</a>、<a href="https://www.financialwisdomtv.com/post/martin-luk-s-swing-trading-strategy-entries-risk-and-watchlists">Financial Wisdom：Martin Luk 策略</a>。股價數據：<a href="https://github.com/eshaanmattoo/us_stocks">us_stocks</a>（Yahoo Finance）同 Huge Stock Market Dataset。圖表引擎：<a href="https://www.tradingview.com/">TradingView</a> Lightweight Charts。學習用途，唔係投資建議。</p>`}
+<h3>測驗點計</h3><ul><li>升跌目標係日均波幅 4 倍，最少 8%，最多 25%，睇收市價先到邊邊。</li><li>買盤 10 日內有效；同一日又成交又掂止蝕，一律當輸。</li><li>大市指數由本數據庫嘅股份按成交額加權計出，唔係標普 500。逐日回報同標普相關系數約 0.86 至 0.97。2017 年之後只計現存股份，會比真實大市偏強。市寬亦係用同一批股份計，1970 年代只有二十幾隻股，參考價值較低。</li><li>1R 係你入場價同止蝕價之間嘅距離。</li><li>題目由 400 隻隨機抽出嘅股票即場產生，揀日子時唔會睇之後升跌，所以失敗率同現實一樣。</li></ul><p class="dim">參考：<a href="https://traderlion.com/profile/j-law/11-lessons-from-j-law/">TraderLion：J Law 訪問</a>、<a href="https://www.financialwisdomtv.com/post/martin-luk-s-swing-trading-strategy-entries-risk-and-watchlists">Financial Wisdom：Martin Luk 策略</a>。股價數據：<a href="https://github.com/eshaanmattoo/us_stocks">us_stocks</a>（Yahoo Finance）同 Huge Stock Market Dataset。圖表引擎：<a href="https://www.tradingview.com/">TradingView</a> Lightweight Charts。學習用途，唔係投資建議。</p>`}
 
 /* ---------- 成績 ---------- */
 let db=null,ref=null;const mrg=a=>{if(Array.isArray(a)&&a.length>hist.length)hist=a.concat(hist.filter(h=>!a.some(x=>x.f===h.f&&x.i===h.i&&x.k===h.k)))};
