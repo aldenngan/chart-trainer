@@ -1,0 +1,8 @@
+const fs=require('fs'),P=[0,1].map(p=>JSON.parse(fs.readFileSync(`s${p}.json`)));
+const mg=(a,b)=>{for(const k in b)if(typeof b[k]==='object'){a[k]=a[k]||(Array.isArray(b[k])?b[k].map(()=>0):{});mg(a[k],b[k])}else a[k]=(a[k]||0)+b[k];return a};
+const R={};for(const k of['st','cats','cx','mast','ep'])R[k]=mg(mg({},P[0][k]),P[1][k]);R.obs=P[0].obs+P[1].obs;R.stocks=new Set([...P[0].stocks,...P[1].stocks]).size;R.win=[...P[0].win,...P[1].win];R.fail=[...P[0].fail,...P[1].fail];
+const L={};for(const t in R.st){const s=R.st[t].s;let N=0,W=0,D=0;for(const k in s){N+=s[k][0];W+=s[k][1];D+=s[k][2]}L[t]={N,W,D,base:W/N,dbase:D/N,f:{}};for(const f in R.st[t].f){let n=0,w=0,d=0,ew=0,ed=0;const g=R.st[t].f[f];for(const k in g){n+=g[k][0];w+=g[k][1];d+=g[k][2];ew+=g[k][0]*s[k][1]/s[k][0];ed+=g[k][0]*s[k][2]/s[k][0]}L[t].f[f]={usual:n/N,before:w/W,lift:(w/n)/(W/N),adj:w/ew,dadj:d/ed}}}
+R.lift=L;delete R.st;fs.writeFileSync('study.json',JSON.stringify(R));
+const p=x=>(100*x).toFixed(1).padStart(6);console.log(R.obs,R.stocks,R.ep,R.win.length);
+for(const t in L){console.log(t,L[t].N,p(L[t].base),p(L[t].dbase));for(const f in L[t].f){const x=L[t].f[f];console.log(' ',f.padEnd(8),'usual',p(x.usual),'before',p(x.before),'lift',x.lift.toFixed(2),'adj',x.adj.toFixed(2),'dn',x.dadj.toFixed(2))}}
+console.log(R.fail.length);const g={};for(const w of R.win){const k=w.w+w.k+(w.d/1e5|0);g[k]=(g[k]||0)+1}console.log(Object.keys(g).length)

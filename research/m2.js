@@ -1,0 +1,5 @@
+const fs=require('fs'),D=new Map();for(const p of[0,1])for(const r of JSON.parse(fs.readFileSync(`m${p}.json`))){const e=D.get(r[0]);if(!e)D.set(r[0],r);else{for(let k=1;k<6;k++)e[k]+=r[k];r[6].forEach((x,i)=>e[6][i]+=x)}}
+const A=[...D.values()].filter(r=>r[1]>=20).sort((a,b)=>a[0]-b[0]);let ix=100;const Q=[5,10,20,30,40,50,60,70,80,90,95,99];
+const M={d:[],ix:[],b50:[],b200:[],n:[],q:[]};for(const r of A){ix*=1+r[5]/r[4];M.d.push(r[0]);M.ix.push(+ix.toPrecision(6));M.b50.push(+(100*r[2]/r[1]).toFixed(1));M.b200.push(+(100*r[3]/r[1]).toFixed(1));M.n.push(r[1]);
+ let cum=0,k=0,q=[];for(let i=0;i<r[6].length&&k<Q.length;i++){cum+=r[6][i];while(k<Q.length&&cum>=Q[k]/100*r[1]){q.push(+(-1+(i+.5)*.0125).toFixed(3));k++}}M.q.push(q)}
+fs.writeFileSync('mkt_full.json',JSON.stringify(M));const y=M.d.map((d,i)=>[d,i]).filter(([d],i,a)=>i==0||(d/1e5|0)!=(a[i-1][0]/1e5|0));console.log(M.d.length,y.map(([d,i])=>`${d}:${M.ix[i]}/${M.n[i]}`).join(' '),M.ix.at(-1),M.d.at(-1),M.b50.at(-1),M.b200.at(-1),M.q.at(-1)+'');
