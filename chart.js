@@ -10,7 +10,7 @@
 
   // 大市副圖：同主圖用同一條時間軸，只畫到主圖顯示嗰日，唔會洩露之後走勢
   let MK = null, on = { ix: 1, br: 1, rs: 0 }; try { on = { ...on, ...JSON.parse(localStorage.panes || '{}') }; } catch { }
-  const setMarket = m => { MK = { ...m, s50: E.sma(m.ix, 50), s200: E.sma(m.ix, 200) }; };
+  const setMarket = m => { MK = { ...m, s50: m.s50 || E.sma(m.ix, 50), s200: m.s200 || E.sma(m.ix, 200) }; PN.ix = m.name; all.forEach(c => c.bar()); };
   const PN = { ix: '大市指數', br: '市寬', rs: '相對強度線' }, C50 = '#d9822b', C200 = '#6b5bd2';
   class Pane {
     constructor(ch, k) {

@@ -106,7 +106,7 @@ function draw(cv,v,mode,set,n){const W=cv.clientWidth,H=cv.clientHeight;if(!W||!
 const cache={};const getF=f=>cache[f]||(cache[f]=fetch('data/'+f+'.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{delete cache[f];throw e}));
 function prep(s){const x=E.decode(s);x.d=x.di.map(k=>M.d[k]);const F=E.feat(x);F.t=s.t;return F}
 const mk=(F,i)=>{const m=F.di[i];return{b50:M.b50[m],rs:E.pct(M.q[Math.min(M.q.length-1,Math.floor(m/5))].map(v=>v/1000),E.rsRaw(F,i))}};
-const mktP=getF('market').then(([m])=>{let a=0;m.d=m.d.map(x=>a+=x);m.t=m.d.map(d=>Date.UTC(Math.floor(d/1e4),Math.floor(d/100)%100-1,d%100)/864e5);M=m;TV.setMarket(m)});
+const mktP=Promise.all([getF('market'),getF('spx').catch(()=>null)]).then(([[m],x])=>{m.name='大市指數';if(x&&x[0].c.length===m.d.length)Object.assign(m,{ix:x[0].c,s50:x[0].s50,s200:x[0].s200,name:'標普 500'});let a=0;m.d=m.d.map(x=>a+=x);m.t=m.d.map(d=>Date.UTC(Math.floor(d/1e4),Math.floor(d/100)%100-1,d%100)/864e5);M=m;TV.setMarket(m)});
 const dt=d=>`${Math.floor(d/1e4)}年${Math.floor(d/100)%100}月${d%100}日`;
 
 /* ---------- 測驗 ---------- */
@@ -141,7 +141,7 @@ function reveal(ok){$('ask').hidden=true;const to=Q.i+E.SIM;QC.setTf('d');
  const o=ST.cats[Q.c],F=Q.F,all=ST.all;
  $('ans').innerHTML=`<div class="verdict">${ok===null?'':ok?'方向估中。':'方向估錯。'}${KN[Q.res.k]}${Q.res.k==='side'?'，40 日內兩邊都未到':`，第 ${Q.res.j-Q.i} 日先到 ${Q.res.k==='up'?'+':'−'}${(Q.res.x*100).toFixed(0)}%`}</div>
  <div class="dim">${esc(F.t)}${CO[F.t]?'（'+CO[F.t]+'）':''}，${dt(F.d[Q.i])}　形態：${NM[Q.c]}　${tvl(F.t)}</div>
- <p>之後 60 日：呢隻股 <b>${E.pc(F.c[to]/Q.base-1)}</b>，同期大市 <b>${E.pc(M.ix[F.di[to]]/M.ix[F.di[Q.i]]-1)}</b>。市寬由 ${M.b50[F.di[Q.i]]}% 變成 ${M.b50[F.di[to]]}%。</p>
+ <p>之後 60 日：呢隻股 <b>${E.pc(F.c[to]/Q.base-1)}</b>，同期${M.name} <b>${E.pc(M.ix[F.di[to]]/M.ix[F.di[Q.i]]-1)}</b>。市寬由 ${M.b50[F.di[Q.i]]}% 變成 ${M.b50[F.di[to]]}%。</p>
  <table class="cmp"><thead><tr><th>邊個</th><th>點做</th><th style="text-align:right">結果</th></tr></thead><tbody>
  <tr><td><b>你</b></td><td>${Q.o==='buy'?sub(Q.uP,Q.rU):'唔入場'}</td><td>${rt(Q.rU)}</td></tr>
  <tr><td><b style="color:#c06d1c">J Law</b></td><td><b>${Q.J.act==='buy'?Q.J.kind:Q.J.act==='wait'?'繼續等':'唔做'}</b>　${Q.J.why}。${sub(Q.J,Q.rJ)}</td><td>${rt(Q.rJ)}</td></tr>
@@ -182,7 +182,7 @@ function rules(){const j=ST.mast.J,l=ST.mast.L,T=[['J Law 樞紐點突破',j['k:
 $('rules').innerHTML=`<h2>答案用嘅入場規則</h2><p>規則由兩位公開訪問、你嘅課程筆記同 Model Book 整理，再改寫成電腦可以判斷嘅日線版本。係近似，唔係兩位本人對嗰隻股嘅實際決定。</p><div class="two"><div><h3>J Law：多重優勢加樞紐點</h3><ul><li>企喺 50 同 200 日線上，兩條線都向上。</li><li>八項優勢最少五項成立，唔可以太過熱。</li><li>最少 3 日嘅緊窄區，波幅 10% 以內，高位就係樞紐點，升穿先買。</li><li>或者回踩 20／50 日線企穩，升穿當日高位先買。</li><li>高過樞紐 5% 唔追。</li><li>技術止蝕要喺 8% 以內，搵唔到就唔做。</li><li>測驗離場：掂止蝕，或者收市跌穿 20 日線。</li></ul></div><div><h3>Martin Luk：等領頭股回調</h3><ul><li>9 EMA 高過 21，21 高過 50，全部向上。</li><li>之前有強勁升勢，日均波幅 2.5% 以上。</li><li>唔追橫行突破，等股價回到 9／21 EMA 之間。</li><li>升穿回調當日高位先買，止蝕放當日低位。</li><li>止蝕太闊就等下一日。</li><li>高潮頂之後嘅靚形態當陷阱。</li><li>測驗離場：掂止蝕，或者收市跌穿 21 EMA。</li></ul></div></div>
 <h3>機械式跟足規則，結果係點</h3><p>同一套規則放落全部歷史圖，未計佣金同滑價。平均 R 即係每冒 1 蚊風險賺幾多。</p><table class="cmp"><thead><tr><th>做法</th><th>成交次數</th><th>贏面</th><th style="text-align:right">平均 R</th></tr></thead><tbody>${T.map(([n,x])=>`<tr><td>${n}</td><td>${x.hit.toLocaleString()}</td><td>${p1(x.win/x.hit,0)}</td><td class="${x.R>0?'u':'d'}">${(x.R/x.hit>0?'+':'−')+Math.abs(x.R/x.hit).toFixed(2)}</td></tr>`).join('')}</tbody></table>
 <p>平均接近打和，贏面只有兩至四成。意思係淨係識認形態同買入位，未足以賺錢；兩位嘅成績仲靠揀領頭板塊、睇市況加減注碼、讓贏家跑。Luk 係用 1 至 5 分鐘圖入場，止蝕通常 1% 至 1.5%，日線做唔到呢種精度，所以佢嗰行會被低估。</p>
-<h3>測驗點計</h3><ul><li>升跌目標係日均波幅 4 倍，最少 8%，最多 25%，睇收市價先到邊邊。</li><li>買盤 10 日內有效；同一日又成交又掂止蝕，一律當輸。</li><li>大市指數由本數據庫嘅股份按成交額加權計出，唔係標普 500。逐日回報同標普相關系數約 0.86 至 0.97。2017 年之後只計現存股份，會比真實大市偏強。市寬亦係用同一批股份計，1970 年代只有二十幾隻股，參考價值較低。</li><li>1R 係你入場價同止蝕價之間嘅距離。</li><li>題目由 400 隻隨機抽出嘅股票即場產生，揀日子時唔會睇之後升跌，所以失敗率同現實一樣。</li></ul><p class="dim">參考：<a href="https://traderlion.com/profile/j-law/11-lessons-from-j-law/">TraderLion：J Law 訪問</a>、<a href="https://www.financialwisdomtv.com/post/martin-luk-s-swing-trading-strategy-entries-risk-and-watchlists">Financial Wisdom：Martin Luk 策略</a>。股價數據：<a href="https://github.com/eshaanmattoo/us_stocks">us_stocks</a>（Yahoo Finance）同 Huge Stock Market Dataset。圖表引擎：<a href="https://www.tradingview.com/">TradingView</a> Lightweight Charts。學習用途，唔係投資建議。</p>`}
+<h3>測驗點計</h3><ul><li>升跌目標係日均波幅 4 倍，最少 8%，最多 25%，睇收市價先到邊邊。</li><li>買盤 10 日內有效；同一日又成交又掂止蝕，一律當輸。</li><li>大市圖用標普 500（^GSPC）每日收市價，來自 Yahoo Finance。市寬由本數據庫嘅股份計，唔係標普成份股；1970 年代只有二十幾隻股，2017 年之後只計現存股份，參考價值較低。</li><li>1R 係你入場價同止蝕價之間嘅距離。</li><li>題目由 400 隻隨機抽出嘅股票即場產生，揀日子時唔會睇之後升跌，所以失敗率同現實一樣。</li></ul><p class="dim">參考：<a href="https://traderlion.com/profile/j-law/11-lessons-from-j-law/">TraderLion：J Law 訪問</a>、<a href="https://www.financialwisdomtv.com/post/martin-luk-s-swing-trading-strategy-entries-risk-and-watchlists">Financial Wisdom：Martin Luk 策略</a>。股價數據：<a href="https://github.com/eshaanmattoo/us_stocks">us_stocks</a>（Yahoo Finance）同 Huge Stock Market Dataset。圖表引擎：<a href="https://www.tradingview.com/">TradingView</a> Lightweight Charts。學習用途，唔係投資建議。</p>`}
 
 /* ---------- 成績 ---------- */
 let db=null,ref=null;const mrg=a=>{if(Array.isArray(a)&&a.length>hist.length)hist=a.concat(hist.filter(h=>!a.some(x=>x.f===h.f&&x.i===h.i&&x.k===h.k)))};
