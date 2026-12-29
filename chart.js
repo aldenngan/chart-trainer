@@ -1,6 +1,6 @@
 // 互動圖表：用 TradingView Lightweight Charts，加上均線增減、縮放、日線週線同可拖動嘅落單線。
 (function (g) {
-  const E = ENG, L = LightweightCharts, DAY = 86400, COL = ['#7a6f6a', '#d9822b', '#6b5bd2', '#1f9e6e', '#c2408f', '#3b82c4', '#a38a00', '#d0504a'];
+  const E = ENG, L = LightweightCharts, DAY = 86400, COL = ['#8a949c', '#c08a2e', '#3d6fb0', '#8a5aa6', '#1d8a72', '#b5567e', '#6f7f2f', '#c25b45'];
   const S = (n, on) => ({ t: 'SMA', n }), X = n => ({ t: 'EMA', n });
   const PRE = { d: { 'J Law 均線': [S(10), S(20), S(50), S(200)], 'Luk 均線': [X(9), X(21), X(50)], '淨 K 線': [] }, w: { '10／40 周線': [S(10), S(40)], '淨 K 線': [] } };
   let mas = { d: PRE.d['J Law 均線'], w: PRE.w['10／40 周線'] }; const all = new Set();
@@ -11,16 +11,16 @@
   // 大市副圖：同主圖用同一條時間軸，只畫到主圖顯示嗰日，唔會洩露之後走勢
   let MK = null, on = { ix: 1, br: 1, rs: 0 }; try { on = { ...on, ...JSON.parse(localStorage.panes || '{}') }; } catch { }
   const setMarket = m => { MK = { ...m, s50: m.s50 || E.sma(m.ix, 50), s200: m.s200 || E.sma(m.ix, 200) }; PN.ix = m.name; all.forEach(c => c.bar()); };
-  const PN = { ix: '大市指數', br: '市寬', rs: '相對強度線' }, C50 = '#d9822b', C200 = '#6b5bd2';
+  const PN = { ix: '大市指數', br: '市寬', rs: '相對強度線' }, C50 = '#3d6fb0', C200 = '#8a5aa6';
   class Pane {
     constructor(ch, k) {
       this.ch = ch; this.k = k; const br = k === 'br', el = this.el = document.createElement('div'); el.className = 'pane'; el.innerHTML = '<div class="cap"></div><div class="pb"><div class="shade" hidden></div></div>'; ch.q('.panes').append(el); this.cap = el.firstChild; this.shade = el.querySelector('.shade');
       this.c = L.createChart(el.lastChild, { autoSize: true, handleScroll: false, handleScale: false, crosshair: { mode: 0, horzLine: { visible: false, labelVisible: false }, vertLine: { labelVisible: false } }, rightPriceScale: { mode: br ? 0 : 1, borderVisible: false, minimumWidth: 58, scaleMargins: { top: .08, bottom: .08 } }, timeScale: { visible: false, minBarSpacing: .3, shiftVisibleRangeOnNewBar: false }, layout: { attributionLogo: false }, localization: { priceFormatter: p => br ? p.toFixed(0) + '%' : p.toFixed(1) } });
       const ln = (color, lineWidth) => this.c.addLineSeries({ color, lineWidth, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, ...(br ? { autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }) } : {}) });
-      this.s = k === 'rs' ? [ln('#3b82c4', 2)] : br ? [ln(C50, 2), ln(C200, 2)] : [ln(C50, 1), ln(C200, 1), ln('#888888', 2)];
+      this.s = k === 'rs' ? [ln('#3d6fb0', 2)] : br ? [ln(C50, 2), ln(C200, 2)] : [ln(C50, 1), ln(C200, 1), ln('#888888', 2)];
       if (br) this.s[0].createPriceLine({ price: 50, color: '#888888', lineWidth: 1, lineStyle: 2, axisLabelVisible: false, title: '' }); this.theme();
     }
-    theme() { const P = this.ch.P; this.c.applyOptions({ layout: { background: { color: P.bg }, textColor: P.dim, fontSize: 13, fontFamily: '"Libre Franklin","Noto Sans HK",sans-serif' }, grid: { vertLines: { visible: false }, horzLines: { color: P.line + '66' } } }); if (this.k === 'ix') this.s[2].applyOptions({ color: P.ink }); }
+    theme() { const P = this.ch.P; this.c.applyOptions({ layout: { background: { color: P.bg }, textColor: P.dim, fontSize: 13, fontFamily: '"Hanken Grotesk","Noto Sans HK",sans-serif' }, grid: { vertLines: { visible: false }, horzLines: { color: P.line + '66' } } }); if (this.k === 'ix') this.s[2].applyOptions({ color: P.ink }); }
     day(r) { const { tf, W, v } = this.ch; return tf === 'w' ? Math.min(W.r[Math.min(r, W.r.length - 1)].b, v.end) : Math.min(r, v.end); }
     val(j) { const { F, i } = this.ch.v, d = F.di[j], z = F.di[i], m = 100 / MK.ix[z]; return this.k === 'ix' ? [MK.s50[d] * m, MK.s200[d] * m, MK.ix[d] * m] : this.k === 'br' ? [MK.b50[d], MK.b200[d]] : [F.c[j] / MK.ix[d] / (F.c[i] / MK.ix[z]) * 100]; }
     fill(n) { const D = this.s.map(() => []); for (let r = 0; r < n; r++) this.val(this.day(r)).forEach((x, q) => D[q].push(x === x ? { time: r * DAY, value: x } : { time: r * DAY })); this.s.forEach((s, q) => s.setData(D[q])); this.say(); }
@@ -70,7 +70,7 @@
     bar() { const t = this.tf, b = (k, v, on, s) => `<button data-${k}="${v}" aria-pressed="${on}">${s}</button>`; this.q('[data-a=tf]').innerHTML = b('tf', 'd', t === 'd', '日線') + b('tf', 'w', t === 'w', '週線'); this.q('[data-a=pre]').innerHTML = Object.keys(PRE[t]).map(k => b('pre', k, same(PRE[t][k], mas[t]), k)).join('');
       this.q('.ma').innerHTML = (mas[t].length < 8 ? '<button data-add="1">＋ 加均線</button>' : '') + mas[t].map((x, i) => `<button data-del="${i}" aria-label="移除 ${x.t} ${x.n}"><i style="background:${COL[i]}"></i>${x.t} ${x.n} <span>×</span></button>`).join(''); this.q('.add').hidden = true; this.q('.tg').innerHTML = '<span class="dim">對比</span>' + Object.keys(PN).map(k => b('pn', k, !!on[k], PN[k])).join(''); }
     theme() { const c = v => { const s = document.createElement('i'); s.style.color = `var(${v})`; document.body.append(s); const m = getComputedStyle(s).color; s.remove(); const x = document.createElement('canvas').getContext('2d'); x.fillStyle = m; x.fillRect(0, 0, 1, 1); return '#' + [...x.getImageData(0, 0, 1, 1).data].slice(0, 3).map(n => n.toString(16).padStart(2, 0)).join(''); }; const P = this.P = { bg: c('--pap'), ink: c('--ink'), dim: c('--dim'), line: c('--line'), up: c('--up'), dn: c('--dn') };
-      this.c.applyOptions({ layout: { background: { color: P.bg }, textColor: P.dim, fontSize: 13, fontFamily: '"Libre Franklin","Noto Sans HK",sans-serif' }, grid: { vertLines: { visible: false }, horzLines: { color: P.line + '99' } } }); this.k.applyOptions({ upColor: P.up, downColor: P.dn, borderVisible: false, wickUpColor: P.up, wickDownColor: P.dn }); for (const k in this.pn) this.pn[k].theme(); if (this.v) this.fill(); }
+      this.c.applyOptions({ layout: { background: { color: P.bg }, textColor: P.dim, fontSize: 13, fontFamily: '"Hanken Grotesk","Noto Sans HK",sans-serif' }, grid: { vertLines: { visible: false }, horzLines: { color: P.line + '99' } } }); this.k.applyOptions({ upColor: P.up, downColor: P.dn, borderVisible: false, wickUpColor: P.up, wickDownColor: P.dn }); for (const k in this.pn) this.pn[k].theme(); if (this.v) this.fill(); }
     // 撳中入場或止蝕線就拖線，否則照常移動圖表
     dragging() { let d = null; const B = this.box, y = e => e.clientY - B.getBoundingClientRect().top; const free = on => this.c.applyOptions({ handleScroll: on ? { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false } : false, handleScale: on });
       B.addEventListener('pointerdown', e => { if (!this.o.drag || e.target.closest('.zoom') || this.tf !== 'd' || !this.v) return; const c = this.pl.filter(l => l.k).map(l => [Math.abs(this.k.priceToCoordinate(l.y) - y(e)), l.k]).sort((a, b) => a[0] - b[0])[0]; if (!c || c[0] > (e.pointerType === 'mouse' ? 10 : 22)) return; d = c[1]; free(false); B.setPointerCapture(e.pointerId); }, true);
