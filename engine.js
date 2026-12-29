@@ -216,6 +216,25 @@
     ];
   }
 
+  // 升跌證據：同一個指標，兩位會當係升定跌嘅訊號。d：1 偏升、-1 偏跌、0 中性；只用第 i 日收市前數據
+  function signs(F, i, m) {
+    const c = F.c[i], A = F.adr[i], x = c / F.s50[i] - 1, a = F.s50[i] > F.s50[i - 20], b = F.s200[i] > F.s200[i - 20], r1 = ret(F, i, 21), r3 = ret(F, i, 63), cl = climax(F, i), sg = (u, d) => u ? 1 : d ? -1 : 0; let U = 0, D = 0;
+    for (let j = i - 19; j <= i; j++) if (F.c[j] > F.c[j - 1]) U += F.v[j]; else if (F.c[j] < F.c[j - 1]) D += F.v[j];
+    const vr = U / (D || 1), dn = F.e9[i] < F.e21[i] && F.e21[i] < F.e50[i] && F.e21[i] < F.e21[i - 5] && F.e50[i] < F.e50[i - 10], sk = stack(F, i), hot = x >= Math.max(0.3, 6 * A);
+    return [
+      { k: 'trend', w: 'J', d: sg(up(F, i), weakTrend(F, i)), v: `股價喺 50 日線${c > F.s50[i] ? '上' : '下'}、200 日線${c > F.s200[i] ? '上' : '下'}，50 日線${a ? '向上' : '向下'}，200 日線${b ? '向上' : '向下'}` },
+      { k: 'rs', w: 'J', d: sg(m.rs >= 80, m.rs <= 30), v: `強過 ${Math.round(m.rs)}% 股份` },
+      { k: 'high', w: 'J', d: sg(c >= 0.85 * F.hi[i], c <= 0.7 * F.hi[i]), v: `離 52 周高 ${pc(c / F.hi[i] - 1)}` },
+      { k: 'pivot', w: 'J', d: sg(c > F.h40[i - 1], c < F.l40[i - 1]), v: c > F.h40[i - 1] ? '收市升穿 40 日高位' : c < F.l40[i - 1] ? '收市跌穿 40 日低位' : '仍然喺 40 日高低位之間' },
+      { k: 'vol', w: 'J', d: sg(vr >= 1.3, vr <= 0.77), v: `近 20 日，升市日成交係跌市日嘅 ${vr.toFixed(1)} 倍` },
+      { k: 'mkt', w: 'J', d: sg(m.b50 >= 60, m.b50 <= 40), v: `${Math.round(m.b50)}% 股份企喺 50 日線上` },
+      { k: 'stack', w: 'L', d: sg(sk, dn), v: `9、21、50 EMA ${sk ? '順序向上' : dn ? '順序向下' : '未排好次序'}` },
+      { k: 'lead', w: 'L', d: sg(strong(F, i), r1 <= -0.1 || r3 <= -0.2), v: `近 1 個月 ${pc(r1)}，3 個月 ${pc(r3)}` },
+      { k: 'ema', w: 'L', d: sg(sk && touch(F, i), dn && touchS(F, i)), v: `離 9 EMA ${pc(c / F.e9[i] - 1, 1)}，離 21 EMA ${pc(c / F.e21[i] - 1, 1)}` },
+      { k: 'top', w: 'L', d: cl || hot ? -1 : 0, v: cl ? '半年內出現過高潮頂' : `離 50 日線 ${pc(x)}${hot ? '，升得太急' : '，未過熱'}` },
+    ];
+  }
+
   // 可以出題嘅日子：夠歷史、夠成交、唔係冇波幅嘅舊報價
   function usable(F, i) {
     if (i < 272 || i + SIM >= F.n || F.c[i] * F.v50[i] < Math.max(1e5, 5e6 * Math.pow(1.06, F.d[i] / 1e4 - 2026))) return false;
@@ -230,5 +249,5 @@
     const di = new Int32Array(n); for (let i = 0, x = s.i0; i < n; i++) { x += q[5 * n + i]; di[i] = x; }
     return { di, o: pick(0, s.p0, s.ps), h: pick(1, s.p0, s.ps), l: pick(2, s.p0, s.ps), c: pick(3, s.p0, s.ps), v: pick(4, s.v0, s.vs) };
   }
-  g.ENG = { feat, cat, CATS, traits, result, thr, edges, usable, pct, jlaw, luk, jshort, lshort, jplan, lplan, run, runJ, runL, cont, climax, tight, rsRaw, ret, up, stack, strong, touch, decode, sma, ema, HZ, SIM, pc };
+  g.ENG = { feat, cat, CATS, traits, signs, result, thr, edges, usable, pct, jlaw, luk, jshort, lshort, jplan, lplan, run, runJ, runL, cont, climax, tight, rsRaw, ret, up, stack, strong, touch, decode, sma, ema, HZ, SIM, pc };
 })(globalThis);
