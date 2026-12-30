@@ -152,6 +152,26 @@
   const pick = (a, b) => a.act !== 'skip' ? a : b.act !== 'skip' ? b : a;
   const jplan = (F, i, m, E) => pick(jlaw(F, i, m, E), jshort(F, i, m)), lplan = (F, i) => pick(luk(F, i), lshort(F, i));
 
+  // 按形態分兩類：突破（樞紐點、突破日；淡倉係跌穿）同回調（9／21 EMA、20 日線、50 日線；淡倉係反彈受阻）
+  const no = (why, side) => ({ ...(side ? { side } : {}), act: 'skip', why });
+  function gate(F, i, m, E) { E = E || edges(F, i, m); const ok = k => E.find(e => e.k === k).ok, n = E.filter(e => e.ok).length; return !ok('trend') ? '趨勢未對：要企喺 50 同 200 日線上，而且兩條線都向上' : !ok('calm') ? '升得太遠或者啱啱見過高潮頂，風險回報唔合理' : n < 5 ? `八個優勢只得 ${n} 個，未夠多重優勢` : ''; }
+  function brk(F, i, m, E) {
+    const g = gate(F, i, m, E); if (g) return no(g); const c = F.c[i], P = F.h40[i - 1];
+    if (c > P * 1.05) return no('已經高過樞紐點 5% 以上，唔追');
+    if (c > P) { const st = Math.max(F.l[i] * 0.998, c * 0.925); return { act: 'buy', type: 'open', kind: '突破日之後跟進', en: c, st, lim: P * 1.05, why: '收市突破 40 日樞紐點，未超過樞紐 5%，仍然喺可買區' }; }
+    const t = tight(F, i), mn = Math.min(F.l[i], F.l[i - 1], F.l[i - 2]), cap = (en, st) => en / st - 1 > 0.08 ? null : st;
+    if (t) { const en = t.H * 1.001, st = cap(en, t.L * 0.998) || cap(en, mn * 0.998); if (st) return { act: 'buy', type: 'stop', kind: '樞紐點突破', en, st, why: `${t.w} 日緊窄區高位就係樞紐點，升穿先買，跌穿緊窄區低位止蝕` }; }
+    return { act: 'wait', why: '背景夠好，但未收窄，搵唔到 8% 以內嘅技術止蝕位' };
+  }
+  function pbk(F, i, m, E) {
+    const a = luk(F, i); if (a.act === 'buy') return { ...a, ema: 1 }; const g = gate(F, i, m, E), c = F.c[i], mn = Math.min(F.l[i], F.l[i - 1], F.l[i - 2]);
+    if (!g && c <= F.h40[i - 1]) for (const [k, nm] of [['s20', '20'], ['s50', '50']]) if (Math.min(F.l[i], F.l[i - 1]) <= F[k][i] * 1.01 && c > F[k][i] && F.h20[i] >= c * (1 + 1.5 * F.adr[i])) { const en = F.h[i] * 1.001, st = mn * 0.998; if (en / st - 1 <= 0.08) return { act: 'buy', type: 'stop', kind: `${nm} 日線回調轉強`, en, st, why: `回踩 ${nm} 日線企得穩，升穿今日高位先買，跌穿回調低位止蝕` }; }
+    return a.act === 'wait' ? { ...a, ema: 1 } : no(g || a.why);
+  }
+  function sbrk(F, i, m) { const a = jshort(F, i, m); if (a.act !== 'buy' || !/反彈/.test(a.kind)) return a; const t = tight(F, i), mx = Math.max(F.h[i], F.h[i - 1], F.h[i - 2]), ok = (en, st) => st / en - 1 <= 0.08; if (t) { const en = t.L * 0.999, st = ok(en, t.H * 1.002) ? t.H * 1.002 : mx * 1.002; if (ok(en, st)) return { side: 'short', act: 'buy', type: 'stop', kind: '跌穿緊窄區', en, st, why: `低位 ${t.w} 日緊窄整固，跌穿低位先沽，升穿高位止蝕` }; } return { side: 'short', act: 'wait', why: '跌勢啱，但未跌穿亦未收窄' }; }
+  function sbnc(F, i, m) { const a = lshort(F, i); if (a.act === 'buy') return { ...a, ema: 1 }; const b = jshort(F, i, m); if (b.act === 'buy' && /反彈/.test(b.kind)) return b; return a.act === 'wait' ? { ...a, ema: 1 } : no(b.act === 'skip' ? b.why : a.why, 'short'); }
+  const bplan = (F, i, m, E) => pick(brk(F, i, m, E), sbrk(F, i, m)), pplan = (F, i, m, E) => pick(pbk(F, i, m, E), sbnc(F, i, m));
+
   // 由第 i 日收市後落單，模擬到 i+60。p.side 係 'short' 就倒轉計；有 p.tp 就先到止賺或止蝕離場，否則用均線離場。
   // 同一日止賺止蝕都掂到，一律當止蝕（保守）。end：tp 止賺、st 止蝕、line 均線、open 到期
   const SIM = 60;
@@ -216,7 +236,7 @@
     ];
   }
 
-  // 升跌證據：同一個指標，兩位會當係升定跌嘅訊號。d：1 偏升、-1 偏跌、0 中性；只用第 i 日收市前數據
+  // 升跌證據：同一個指標，可以當係升定跌嘅訊號。d：1 偏升、-1 偏跌、0 中性；只用第 i 日收市前數據
   function signs(F, i, m) {
     const c = F.c[i], A = F.adr[i], x = c / F.s50[i] - 1, a = F.s50[i] > F.s50[i - 20], b = F.s200[i] > F.s200[i - 20], r1 = ret(F, i, 21), r3 = ret(F, i, 63), cl = climax(F, i), sg = (u, d) => u ? 1 : d ? -1 : 0; let U = 0, D = 0;
     for (let j = i - 19; j <= i; j++) if (F.c[j] > F.c[j - 1]) U += F.v[j]; else if (F.c[j] < F.c[j - 1]) D += F.v[j];
@@ -235,6 +255,8 @@
     ];
   }
 
+  const runP = (F, i, p) => p.act === 'buy' && !p.ema ? run(F, i, p, 's20') : runL(F, i, p);
+
   // 可以出題嘅日子：夠歷史、夠成交、唔係冇波幅嘅舊報價
   function usable(F, i) {
     if (i < 272 || i + SIM >= F.n || F.c[i] * F.v50[i] < Math.max(1e5, 5e6 * Math.pow(1.06, F.d[i] / 1e4 - 2026))) return false;
@@ -249,5 +271,5 @@
     const di = new Int32Array(n); for (let i = 0, x = s.i0; i < n; i++) { x += q[5 * n + i]; di[i] = x; }
     return { di, o: pick(0, s.p0, s.ps), h: pick(1, s.p0, s.ps), l: pick(2, s.p0, s.ps), c: pick(3, s.p0, s.ps), v: pick(4, s.v0, s.vs) };
   }
-  g.ENG = { feat, cat, CATS, traits, signs, result, thr, edges, usable, pct, jlaw, luk, jshort, lshort, jplan, lplan, run, runJ, runL, cont, climax, tight, rsRaw, ret, up, stack, strong, touch, decode, sma, ema, HZ, SIM, pc };
+  g.ENG = { feat, cat, CATS, traits, signs, result, thr, edges, usable, pct, jlaw, luk, jshort, lshort, jplan, lplan, bplan, pplan, run, runJ, runL, runP, cont, climax, tight, rsRaw, ret, up, stack, strong, touch, decode, sma, ema, HZ, SIM, pc };
 })(globalThis);

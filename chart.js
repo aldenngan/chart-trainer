@@ -2,8 +2,8 @@
 (function (g) {
   const E = ENG, L = LightweightCharts, DAY = 86400, COL = ['#8a949c', '#c08a2e', '#3d6fb0', '#8a5aa6', '#1d8a72', '#b5567e', '#6f7f2f', '#c25b45'];
   const S = (n, on) => ({ t: 'SMA', n }), X = n => ({ t: 'EMA', n });
-  const PRE = { d: { 'J Law 均線': [S(10), S(20), S(50), S(200)], 'Luk 均線': [X(9), X(21), X(50)], '淨 K 線': [] }, w: { '10／40 周線': [S(10), S(40)], '淨 K 線': [] } };
-  let mas = { d: PRE.d['J Law 均線'], w: PRE.w['10／40 周線'] }; const all = new Set();
+  const PRE = { d: { '10／20／50／200 日線': [S(10), S(20), S(50), S(200)], '9／21／50 EMA': [X(9), X(21), X(50)], '淨 K 線': [] }, w: { '10／40 周線': [S(10), S(40)], '淨 K 線': [] } };
+  let mas = { d: PRE.d['10／20／50／200 日線'], w: PRE.w['10／40 周線'] }; const all = new Set();
   try { const m = JSON.parse(localStorage.mas || 'null'), ok = a => Array.isArray(a) && a.every(x => (x.t === 'SMA' || x.t === 'EMA') && x.n >= 2 && x.n <= 400); if (m && ok(m.d) && ok(m.w)) mas = m; } catch { }
   const setMas = (tf, a) => { mas = { ...mas, [tf]: a }; try { localStorage.mas = JSON.stringify(mas); } catch { } all.forEach(c => c.maChanged()); };
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
